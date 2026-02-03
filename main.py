@@ -6,12 +6,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
 import streamlit as st
+import pickle
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -300,22 +300,22 @@ def train_model(df: pd.DataFrame, text_col: str) -> TrainArtifacts:
 
 def save_artifacts(artifacts: TrainArtifacts) -> None:
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    joblib.dump(
-        {
-            "vectorizer": artifacts.vectorizer,
-            "model": artifacts.model,
-            "label_to_id": artifacts.label_to_id,
-            "id_to_label": artifacts.id_to_label,
-            "metrics": artifacts.metrics,
-        },
-        MODEL_PATH,
-    )
+    data = {
+        "vectorizer": artifacts.vectorizer,
+        "model": artifacts.model,
+        "label_to_id": artifacts.label_to_id,
+        "id_to_label": artifacts.id_to_label,
+        "metrics": artifacts.metrics,
+    }
+    with MODEL_PATH.open("wb") as f:
+        pickle.dump(data, f)
 
 
 def load_artifacts() -> Optional[TrainArtifacts]:
     if not MODEL_PATH.exists():
         return None
-    obj = joblib.load(MODEL_PATH)
+    with MODEL_PATH.open("rb") as f:
+        obj = pickle.load(f)
     return TrainArtifacts(
         vectorizer=obj["vectorizer"],
         model=obj["model"],
